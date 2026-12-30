@@ -5,7 +5,7 @@
 Real-time black holes in C++20 and OpenGL 4.6. Every light ray is bent by solving the
 equations of general relativity for a Schwarzschild black hole.
 
-![3D view: Gargantua](docs/gargantua.jpg)
+![Camera orbiting Gargantua](docs/gargantua.gif)
 
 > **Made with AI.** Most of the code, shaders, tests and documentation were written by
 > [Claude Code](https://claude.com/claude-code), directed by the owner of this repository,
@@ -18,6 +18,8 @@ equations of general relativity for a Schwarzschild black hole.
 - Volumetric accretion disc with Doppler effect and gravitational redshift.
 - Shadow, photon ring and gravitational lensing over a procedural sky.
 - Bloom, temporal accumulation and five black holes to choose from.
+
+![3D view: Gargantua](docs/gargantua.jpg)
 
 **2D view.** A lab to see how each ray is deflected:
 - Parallel beam, point source and critical beam.

@@ -55,4 +55,4 @@ A personal project for learning and for my portfolio.
 4. [x] Gravity with Euler, then RK4, and 51 rays
 5. [x] Move to 3D with a compute shader: camera, shadow and stars
 6. [x] Accretion disc with Doppler
-7. [ ] Bloom (done), README (done), benchmarks and GIF
+7. [ ] Bloom (done), README (done), GIF (done) and benchmarks
