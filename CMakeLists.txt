@@ -14,5 +14,5 @@ find_package(glad CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 
-add_executable(blackhole src/main.cpp)
+add_executable(blackhole src/main.cpp "src/engine.cpp" "src/engine.h")
 target_link_libraries(blackhole PRIVATE glfw glad::glad glm::glm imgui::imgui)
