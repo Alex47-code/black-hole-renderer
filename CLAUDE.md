@@ -54,7 +54,4 @@ Es un proyecto personal para aprender y para mi portfolio.
 4. [x] Gravedad con Euler, luego RK4, y 51 rayos
 5. [x] Paso a 3D con compute shader: cámara, sombra y estrellas
 6. [x] Disco de acreción con Doppler
-7. [ ] Bloom (hecho), benchmarks, README y GIF
-
-## Pendiente
-- Quitar la ruta absoluta de vcpkg del `CMakeLists.txt` antes de publicar.
+7. [ ] Bloom (hecho), README (hecho), benchmarks y GIF

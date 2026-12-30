@@ -1,7 +1,17 @@
 cmake_minimum_required(VERSION 3.25)
 
+# Busca vcpkg: primero VCPKG_ROOT y, si no, el que trae Visual Studio
 if(NOT CMAKE_TOOLCHAIN_FILE)
-    set(CMAKE_TOOLCHAIN_FILE "C:/Program Files/Microsoft Visual Studio/18/Community/VC/vcpkg/scripts/buildsystems/vcpkg.cmake" CACHE FILEPATH "" FORCE)
+    foreach(root "$ENV{VCPKG_ROOT}" "$ENV{VSINSTALLDIR}/VC/vcpkg")
+        file(TO_CMAKE_PATH "${root}/scripts/buildsystems/vcpkg.cmake" candidate)
+        if(EXISTS "${candidate}")
+            set(CMAKE_TOOLCHAIN_FILE "${candidate}" CACHE FILEPATH "")
+            break()
+        endif()
+    endforeach()
+    if(NOT CMAKE_TOOLCHAIN_FILE)
+        message(FATAL_ERROR "No se encuentra vcpkg: define VCPKG_ROOT o usa la consola de desarrollador de Visual Studio")
+    endif()
 endif()
 
 project(BlackHoleRenderer LANGUAGES CXX)
