@@ -14,5 +14,31 @@ find_package(glad CONFIG REQUIRED)
 find_package(glm CONFIG REQUIRED)
 find_package(imgui CONFIG REQUIRED)
 
-add_executable(blackhole src/main.cpp "src/engine.cpp" "src/engine.h")
-target_link_libraries(blackhole PRIVATE glfw glad::glad glm::glm imgui::imgui)
+if(MSVC)
+    add_compile_options(/utf-8 /W4)
+endif()
+
+# Física sin OpenGL, compartida con los tests
+add_library(physics STATIC
+    src/black_hole.h
+    src/ray.h src/ray.cpp
+    src/scene.h src/scene.cpp)
+target_include_directories(physics PUBLIC src)
+target_link_libraries(physics PUBLIC glm::glm)
+
+add_executable(blackhole
+    src/main.cpp
+    src/engine.h src/engine.cpp
+    src/renderer.h src/renderer.cpp)
+target_link_libraries(blackhole PRIVATE physics glfw glad::glad imgui::imgui)
+
+# Copia los shaders junto al ejecutable en cada compilación
+add_custom_target(shaders
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_SOURCE_DIR}/shaders" "$<TARGET_FILE_DIR:blackhole>/shaders")
+add_dependencies(blackhole shaders)
+
+enable_testing()
+add_executable(physics_tests tests/physics_tests.cpp)
+target_link_libraries(physics_tests PRIVATE physics)
+add_test(NAME physics COMMAND physics_tests)
