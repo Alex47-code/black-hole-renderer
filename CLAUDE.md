@@ -23,6 +23,8 @@ A personal project for learning and for my portfolio.
   accumulation, bloom and tonemapping. The shader works in units of rs.
 - `presets.h`: selectable black holes, shared by both views.
 - `gl_util`: shader loading and uniforms.
+- `benchmark.cpp`: `blackhole --benchmark` prints the GPU frame times shown in the README.
+  Run it in Release, plugged in and with nothing else using the GPU.
 - `Scene`: settings, ray emitters and statistics. No OpenGL.
 - `BlackHole`: position, mass and computed radius. No OpenGL.
 - `Ray`: position, velocity, visited points and state. No OpenGL.
@@ -55,4 +57,4 @@ A personal project for learning and for my portfolio.
 4. [x] Gravity with Euler, then RK4, and 51 rays
 5. [x] Move to 3D with a compute shader: camera, shadow and stars
 6. [x] Accretion disc with Doppler
-7. [ ] Bloom (done), README (done), GIF (done) and benchmarks
+7. [x] Bloom, benchmarks, README and GIF

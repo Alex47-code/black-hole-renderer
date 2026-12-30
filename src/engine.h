@@ -16,8 +16,9 @@ public:
     Engine(const Engine&) = delete;
     Engine& operator=(const Engine&) = delete;
 
-    bool init(int width, int height, const std::string& name);
+    bool init(int width, int height, const std::string& name, bool visible = true);
     void run();
+    void benchmark(); // prints GPU frame times as a Markdown table
 
 private:
     void update(float dt);

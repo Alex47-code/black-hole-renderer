@@ -53,7 +53,7 @@ Engine::~Engine()
     if (m_glfwReady) glfwTerminate();
 }
 
-bool Engine::init(int width, int height, const std::string& name)
+bool Engine::init(int width, int height, const std::string& name, bool visible)
 {
     glfwSetErrorCallback([](int, const char* text) { std::cerr << "[GLFW] " << text << '\n'; });
     if (!glfwInit()) return false;
@@ -63,6 +63,7 @@ bool Engine::init(int width, int height, const std::string& name)
     glfwWindowHint(GLFW_CONTEXT_VERSION_MINOR, 6);
     glfwWindowHint(GLFW_OPENGL_PROFILE, GLFW_OPENGL_CORE_PROFILE);
     glfwWindowHint(GLFW_SCALE_TO_MONITOR, GLFW_TRUE);
+    glfwWindowHint(GLFW_VISIBLE, visible ? GLFW_TRUE : GLFW_FALSE);
 #ifndef NDEBUG
     glfwWindowHint(GLFW_OPENGL_DEBUG_CONTEXT, GLFW_TRUE);
 #endif

@@ -39,6 +39,30 @@ ctest --test-dir out/build/x64-release
 out\build\x64-release\blackhole.exe
 ```
 
+## Performance
+
+GPU time per frame of the 3D view (median of 90 frames), without the UI. At 60 FPS there
+are 16.7 ms available per frame.
+
+| Black hole | 1080p Fast | 1080p Normal | 1080p High | 1440p Normal | 4K Normal |
+|---|---:|---:|---:|---:|---:|
+| Gargantua | 1.8 ms | 6.5 ms | 14.3 ms | 11.4 ms | 25.6 ms |
+| M87* | 1.5 ms | 5.2 ms | 11.6 ms | 9.3 ms | 20.7 ms |
+| Sagittarius A* | 1.5 ms | 5.8 ms | 12.5 ms | 10.1 ms | 22.5 ms |
+| Cygnus X-1 | 1.6 ms | 5.9 ms | 13.1 ms | 10.5 ms | 23.5 ms |
+| No disc | 1.2 ms | 4.4 ms | 9.7 ms | 7.7 ms | 17.6 ms |
+| Gargantua, close-up | 2.4 ms | 9.0 ms | 20.0 ms | 15.9 ms | 35.6 ms |
+
+Measured on an RTX 5070 Laptop GPU in a Release build, after a 12 second warm-up: this laptop
+then holds the GPU at about 42 W and 1.5 GHz, so short bursts run faster. The quality setting
+renders at 0.5x (Fast), 1x (Normal) or 1.5x (High) the window resolution.
+
+To repeat it on your machine:
+
+```
+out\build\x64-release\blackhole.exe --benchmark
+```
+
 ## Controls
 
 | Key | Action |

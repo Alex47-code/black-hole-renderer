@@ -136,13 +136,13 @@ void Renderer3D::bloom()
 }
 
 void Renderer3D::draw(int width, int height, const View3DOptions& options, const PostOptions& post,
-                      float time, bool smoothMotion)
+                      float time, bool smoothMotion, GLuint target)
 {
     resize(std::max(1, int(width * options.renderScale)), std::max(1, int(height * options.renderScale)));
     trace(options, time, smoothMotion);
     bloom();
 
-    glBindFramebuffer(GL_FRAMEBUFFER, 0);
+    glBindFramebuffer(GL_FRAMEBUFFER, target);
     glViewport(0, 0, width, height);
     glDisable(GL_BLEND);
     glBindVertexArray(m_vao);

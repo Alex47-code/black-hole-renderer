@@ -39,6 +39,7 @@ target_link_libraries(physics PUBLIC glm::glm)
 add_executable(blackhole
     src/main.cpp
     src/engine.h src/engine.cpp
+    src/benchmark.cpp
     src/gl_util.h src/gl_util.cpp
     src/presets.h
     src/renderer.h src/renderer.cpp

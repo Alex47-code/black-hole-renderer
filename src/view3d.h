@@ -49,7 +49,7 @@ public:
 
     // `smoothMotion`: the camera orbits slowly on its own, so it can blend with previous frames.
     void draw(int width, int height, const View3DOptions& options, const PostOptions& post,
-              float time, bool smoothMotion);
+              float time, bool smoothMotion, GLuint target = 0);
 
 private:
     static constexpr int BloomLevels = 6;
