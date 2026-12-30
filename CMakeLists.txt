@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 
-# Busca vcpkg: primero VCPKG_ROOT y, si no, el que trae Visual Studio
+# Find vcpkg: VCPKG_ROOT first, otherwise the one bundled with Visual Studio
 if(NOT CMAKE_TOOLCHAIN_FILE)
     foreach(root "$ENV{VCPKG_ROOT}" "$ENV{VSINSTALLDIR}/VC/vcpkg")
         file(TO_CMAKE_PATH "${root}/scripts/buildsystems/vcpkg.cmake" candidate)
@@ -10,7 +10,7 @@ if(NOT CMAKE_TOOLCHAIN_FILE)
         endif()
     endforeach()
     if(NOT CMAKE_TOOLCHAIN_FILE)
-        message(FATAL_ERROR "No se encuentra vcpkg: define VCPKG_ROOT o usa la consola de desarrollador de Visual Studio")
+        message(FATAL_ERROR "vcpkg not found: set VCPKG_ROOT or use the Visual Studio developer prompt")
     endif()
 endif()
 
@@ -28,7 +28,7 @@ if(MSVC)
     add_compile_options(/utf-8 /W4)
 endif()
 
-# Física sin OpenGL, compartida con los tests
+# Physics without OpenGL, shared with the tests
 add_library(physics STATIC
     src/black_hole.h
     src/ray.h src/ray.cpp
@@ -45,7 +45,7 @@ add_executable(blackhole
     src/view3d.h src/view3d.cpp)
 target_link_libraries(blackhole PRIVATE physics glfw glad::glad imgui::imgui)
 
-# Copia los shaders junto al ejecutable en cada compilación
+# Copies the shaders next to the executable on every build
 add_custom_target(shaders
     COMMAND ${CMAKE_COMMAND} -E copy_directory
         "${CMAKE_SOURCE_DIR}/shaders" "$<TARGET_FILE_DIR:blackhole>/shaders")

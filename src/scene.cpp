@@ -6,8 +6,8 @@
 
 double criticalHeight(const BlackHole& hole, double startX)
 {
-    // b^2 = h2 / (1 - rs*h2/r0^3) es el parámetro de impacto en el infinito.
-    // Se despeja h2 para b = b_crit; r0 depende de h, así que se itera.
+    // b^2 = h2 / (1 - rs*h2/r0^3) is the impact parameter at infinity.
+    // Solve for h2 at b = b_crit; r0 depends on h, so iterate.
     const double b2 = hole.criticalImpact() * hole.criticalImpact();
     const double dx = startX - hole.position.x;
     double y2 = b2;
@@ -39,8 +39,8 @@ void Scene::emit()
         }
         break;
     case Emitter::CriticalBeam: {
-        // Distancia al valor crítico en escala logarítmica (de 10 % a 0,001 %):
-        // el ángulo girado crece como -ln(b/bc - 1), así que quedan repartidos.
+        // Distance to the critical value on a log scale (from 10% to 0.001%):
+        // the turned angle grows as -ln(b/bc - 1), so the rays spread out evenly.
         const double bc = criticalHeight(s.hole, s.startX);
         const int pairs = (n + 1) / 2;
         for (int i = 0; i < n; ++i) {
@@ -57,7 +57,7 @@ void Scene::rebuild()
 {
     const auto start = std::chrono::steady_clock::now();
     emit();
-    // Cada rayo es independiente de los demás.
+    // Every ray is independent of the others.
     std::for_each(std::execution::par, m_rays.begin(), m_rays.end(),
                   [&](Ray& ray) { ray.trace(settings.hole, settings.trace); });
 

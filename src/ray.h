@@ -6,18 +6,18 @@ enum class Integrator { Euler, SemiImplicitEuler, RK4 };
 
 struct TraceSettings {
     double dt = 0.01;
-    double escapeRadius = 40.0; // a partir de aquí, y alejándose, se da por escapado
-    double maxLambda = 400.0;   // corta los rayos que se quedan orbitando
-    int storeEvery = 4;         // guarda un punto de cada N pasos
+    double escapeRadius = 40.0; // beyond this and moving away, it counts as escaped
+    double maxLambda = 400.0;   // stops rays that keep orbiting
+    int storeEvery = 4;         // stores one point every N steps
     Integrator integrator = Integrator::RK4;
 };
 
 struct RayPoint {
     glm::vec2 position;
-    float lambda; // parámetro afín recorrido (no es el tiempo de un observador lejano)
+    float lambda; // affine parameter travelled (not the time of a distant observer)
 };
 
-// Rayo de luz en el plano. Sin OpenGL.
+// Light ray in the plane. No OpenGL here.
 class Ray {
 public:
     enum class State { Travelling, Captured, Escaped };
@@ -31,8 +31,8 @@ public:
     const std::vector<RayPoint>& points() const { return m_points; }
     double minRadius() const { return m_minRadius; }
     double impactParameter() const { return m_impact; }
-    double deflection() const { return std::abs(m_turned); } // rad, cuenta vueltas enteras
-    double energyError() const { return m_energyError; }     // relativo, mide al integrador
+    double deflection() const { return std::abs(m_turned); } // rad, counts full turns
+    double energyError() const { return m_energyError; }     // relative, measures the integrator
 
 private:
     double energy(const BlackHole& hole) const;

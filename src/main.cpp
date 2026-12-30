@@ -1,7 +1,7 @@
 #include "engine.h"
 #include <iostream>
 
-// Pide la GPU NVIDIA en portátiles con dos gráficas
+// Requests the NVIDIA GPU on laptops with two graphics cards
 extern "C" { __declspec(dllexport) unsigned long NvOptimusEnablement = 1; }
 
 int main()

@@ -11,13 +11,13 @@
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #define NOMINMAX
-#undef APIENTRY // glad ya la define y windows.h la repite
+#undef APIENTRY // glad already defines it and windows.h does it again
 #include <windows.h>
 #endif
 
 namespace {
 
-// Los shaders se copian junto al ejecutable, así que no importa desde dónde se lance.
+// Shaders are copied next to the executable, so the launch directory does not matter.
 std::filesystem::path executableDir()
 {
 #ifdef _WIN32
@@ -41,7 +41,7 @@ constexpr double degrees(double rad) { return rad * 180.0 / std::numbers::pi; }
 
 Engine::~Engine()
 {
-    // El orden importa: los recursos de OpenGL necesitan el contexto todavía vivo.
+    // Order matters: OpenGL resources need the context to still be alive.
     m_renderer3D.reset();
     m_renderer.reset();
     if (m_uiReady) {
@@ -89,7 +89,7 @@ bool Engine::init(int width, int height, const std::string& name)
         return false;
     }
 
-    // El callback es una función C: recupera el objeto a través del puntero de usuario.
+    // The callback is a C function: it gets the object back through the user pointer.
     glfwSetWindowUserPointer(m_window, this);
     glfwSetFramebufferSizeCallback(m_window, [](GLFWwindow* window, int w, int h) {
         auto* self = static_cast<Engine*>(glfwGetWindowUserPointer(window));
@@ -130,10 +130,10 @@ void Engine::run()
     while (!glfwWindowShouldClose(m_window)) {
         glfwPollEvents();
         const double now = glfwGetTime();
-        // Con tope, para que arrastrar la ventana no haga saltar la animación
+        // Capped, so dragging the window does not make the animation jump
         const float dt = float(std::min(now - last, 0.05));
         last = now;
-        if (m_width == 0 || m_height == 0) { // minimizada
+        if (m_width == 0 || m_height == 0) { // minimized
             glfwWaitEventsTimeout(0.1);
             continue;
         }
@@ -242,12 +242,12 @@ void Engine::handleSpaceInput()
     if (!io.WantCaptureMouse) {
         camera.distance *= std::pow(0.92f, io.MouseWheel);
         if (ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
-            const float turn = 2.5f / float(m_height); // rad por píxel
+            const float turn = 2.5f / float(m_height); // rad per pixel
             camera.yaw -= io.MouseDelta.x * turn;
             camera.pitch += io.MouseDelta.y * turn;
         }
     }
-    // Un observador quieto solo existe fuera del horizonte; en el polo la cámara no sabría dónde es arriba.
+    // A static observer only exists outside the horizon; at the pole the camera would lose its up direction.
     camera.distance = std::clamp(camera.distance, 2.0f * rs, 200.0f * rs);
     camera.pitch = std::clamp(camera.pitch, -1.55f, 1.55f);
 }
@@ -262,7 +262,7 @@ void Engine::handleFlatInput()
     if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) m_draggingSource = m_draggingHole = false;
     if (io.WantCaptureMouse) return;
 
-    if (io.MouseWheel != 0.0f) { // zoom hacia el cursor
+    if (io.MouseWheel != 0.0f) { // zoom towards the cursor
         const glm::vec2 before = mouseWorld();
         camera.halfHeight = std::clamp(camera.halfHeight * std::pow(0.88f, io.MouseWheel), 0.5f, 60.0f);
         camera.center += before - mouseWorld();
@@ -291,13 +291,13 @@ void Engine::drawPanel()
     ImGui::SetNextWindowPos(ImVec2(m_width - 12.0f * scale, 12.0f * scale), ImGuiCond_Always, ImVec2(1.0f, 0.0f));
     ImGui::SetNextWindowSize(ImVec2(330.0f * scale, 0.0f));
     ImGui::SetNextWindowSizeConstraints(ImVec2(0.0f, 0.0f), ImVec2(FLT_MAX, m_height - 24.0f * scale));
-    ImGui::Begin("Agujero negro de Schwarzschild", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
+    ImGui::Begin("Schwarzschild black hole", nullptr, ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoMove);
     ImGui::PushItemWidth(-115.0f * scale);
 
     int view = int(m_view);
-    ImGui::RadioButton("Vista 2D", &view, int(View::Flat));
+    ImGui::RadioButton("2D view", &view, int(View::Flat));
     ImGui::SameLine();
-    ImGui::RadioButton("Vista 3D", &view, int(View::Space));
+    ImGui::RadioButton("3D view", &view, int(View::Space));
     if (View(view) != m_view) setView(View(view));
     ImGui::SameLine();
     ImGui::TextDisabled("(Tab)");
@@ -313,8 +313,8 @@ void Engine::drawPanel()
 void Engine::drawHolePanel()
 {
     BlackHole& hole = m_scene.settings.hole;
-    ImGui::SeparatorText("Agujero negro");
-    if (ImGui::BeginCombo("Modelo", m_preset < 0 ? "Personalizado" : blackHolePresets[m_preset].name)) {
+    ImGui::SeparatorText("Black hole");
+    if (ImGui::BeginCombo("Model", m_preset < 0 ? "Custom" : blackHolePresets[m_preset].name)) {
         for (int i = 0; i < int(blackHolePresets.size()); ++i) {
             if (ImGui::Selectable(blackHolePresets[i].name, i == m_preset)) applyPreset(i);
             ImGui::SetItemTooltip("%s", blackHolePresets[i].info);
@@ -322,12 +322,12 @@ void Engine::drawHolePanel()
         ImGui::EndCombo();
     }
     float mass = float(hole.mass);
-    if (ImGui::SliderFloat("Masa", &mass, 0.1f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
+    if (ImGui::SliderFloat("Mass", &mass, 0.1f, 2.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp)) {
         hole.mass = mass;
         m_preset = -1;
         m_dirty = true;
     }
-    ImGui::Text("rs = %.2f   fotones = %.2f   b crít. = %.2f", hole.radius(), hole.photonSphere(),
+    ImGui::Text("rs = %.2f   photon = %.2f   b crit = %.2f", hole.radius(), hole.photonSphere(),
                 hole.criticalImpact());
 }
 
@@ -336,46 +336,46 @@ void Engine::drawSpacePanel()
     DiscSettings& disc = m_space.disc;
     const float rs = float(m_scene.settings.hole.radius());
 
-    ImGui::SeparatorText("Disco de acreción");
+    ImGui::SeparatorText("Accretion disc");
     bool changed = ImGui::Checkbox("Visible", &disc.enabled);
     ImGui::BeginDisabled(!disc.enabled);
-    changed |= ImGui::SliderFloat("Radio int.", &disc.inner, 1.6f, 8.0f, "%.1f rs", ImGuiSliderFlags_AlwaysClamp);
-    changed |= ImGui::SliderFloat("Radio ext.", &disc.outer, 4.0f, 25.0f, "%.1f rs", ImGuiSliderFlags_AlwaysClamp);
-    changed |= ImGui::SliderFloat("Grosor", &disc.thickness, 0.015f, 0.3f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
-    changed |= ImGui::SliderFloat("Densidad", &disc.density, 0.05f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-    changed |= ImGui::SliderFloat("Temperatura", &disc.temperature, 1500.0f, 25000.0f, "%.0f K",
+    changed |= ImGui::SliderFloat("Inner radius", &disc.inner, 1.6f, 8.0f, "%.1f rs", ImGuiSliderFlags_AlwaysClamp);
+    changed |= ImGui::SliderFloat("Outer radius", &disc.outer, 4.0f, 25.0f, "%.1f rs", ImGuiSliderFlags_AlwaysClamp);
+    changed |= ImGui::SliderFloat("Thickness", &disc.thickness, 0.015f, 0.3f, "%.3f", ImGuiSliderFlags_AlwaysClamp);
+    changed |= ImGui::SliderFloat("Density", &disc.density, 0.05f, 3.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
+    changed |= ImGui::SliderFloat("Temperature", &disc.temperature, 1500.0f, 25000.0f, "%.0f K",
                                   ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp);
     changed |= ImGui::SliderFloat("Doppler", &disc.doppler, 0.0f, 1.0f, "%.2f", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::SetItemTooltip("1 = físico: el lado que se acerca brilla más\n0 = sin efecto, como en la película");
+    ImGui::SetItemTooltip("1 = physical: the approaching side is brighter\n0 = no effect, as in the film");
     ImGui::EndDisabled();
     if (changed) m_preset = -1;
 
-    ImGui::SeparatorText("Cámara");
+    ImGui::SeparatorText("Camera");
     float distance = m_space.camera.distance / rs;
-    if (ImGui::SliderFloat("Distancia", &distance, 2.0f, 100.0f, "%.1f rs", ImGuiSliderFlags_Logarithmic))
+    if (ImGui::SliderFloat("Distance", &distance, 2.0f, 100.0f, "%.1f rs", ImGuiSliderFlags_Logarithmic))
         m_space.camera.distance = distance * rs;
     float pitch = glm::degrees(m_space.camera.pitch);
-    if (ImGui::SliderFloat("Inclinación", &pitch, -88.0f, 88.0f, "%.0f°")) m_space.camera.pitch = glm::radians(pitch);
-    ImGui::SliderFloat("Campo", &m_space.camera.fov, 20.0f, 100.0f, "%.0f°", ImGuiSliderFlags_AlwaysClamp);
-    ImGui::Checkbox("Girar sola", &m_autoOrbit);
+    if (ImGui::SliderFloat("Tilt", &pitch, -88.0f, 88.0f, "%.0f°")) m_space.camera.pitch = glm::radians(pitch);
+    ImGui::SliderFloat("Field of view", &m_space.camera.fov, 20.0f, 100.0f, "%.0f°", ImGuiSliderFlags_AlwaysClamp);
+    ImGui::Checkbox("Auto orbit", &m_autoOrbit);
 
-    ImGui::SeparatorText("Imagen");
-    ImGui::SliderFloat("Exposición", &m_post.exposure, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
-    ImGui::SliderFloat("Resplandor", &m_post.bloom, 0.0f, 1.0f, "%.2f");
-    ImGui::SliderFloat("Estrellas", &m_space.stars, 0.0f, 3.0f, "%.2f");
-    ImGui::SliderFloat("Giro disco", &m_spaceSpeed, 0.0f, 20.0f, "%.1f");
+    ImGui::SeparatorText("Image");
+    ImGui::SliderFloat("Exposure", &m_post.exposure, 0.1f, 4.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
+    ImGui::SliderFloat("Bloom", &m_post.bloom, 0.0f, 1.0f, "%.2f");
+    ImGui::SliderFloat("Stars", &m_space.stars, 0.0f, 3.0f, "%.2f");
+    ImGui::SliderFloat("Disc speed", &m_spaceSpeed, 0.0f, 20.0f, "%.1f");
     int quality = m_space.renderScale < 0.75f ? 0 : (m_space.renderScale < 1.25f ? 1 : 2);
-    if (ImGui::Combo("Calidad", &quality, "Rápida\0Normal\0Alta\0")) {
+    if (ImGui::Combo("Quality", &quality, "Fast\0Normal\0High\0")) {
         constexpr float scales[] = {0.5f, 1.0f, 1.5f};
         m_space.renderScale = scales[quality];
     }
-    if (ImGui::Button(m_paused ? "Seguir" : "Pausar")) m_paused = !m_paused;
+    if (ImGui::Button(m_paused ? "Resume" : "Pause")) m_paused = !m_paused;
     ImGui::SameLine();
     ImGui::Text("%.0f FPS", ImGui::GetIO().Framerate);
 
     ImGui::Separator();
-    ImGui::TextDisabled("Arrastrar: girar   Rueda: acercar");
-    ImGui::TextDisabled("1-5: modelo   C: cámara   H: panel");
+    ImGui::TextDisabled("Drag: orbit   Wheel: zoom");
+    ImGui::TextDisabled("1-5: model   C: camera   H: panel");
 }
 
 void Engine::drawFlatPanel()
@@ -383,55 +383,55 @@ void Engine::drawFlatPanel()
     SceneSettings& s = m_scene.settings;
     const SceneStats& stats = m_scene.stats();
 
-    ImGui::SeparatorText("Rayos");
+    ImGui::SeparatorText("Rays");
     int emitter = int(s.emitter);
-    if (ImGui::Combo("Emisor", &emitter, "Haz paralelo\0Fuente puntual\0Haz crítico\0")) {
+    if (ImGui::Combo("Emitter", &emitter, "Parallel beam\0Point source\0Critical beam\0")) {
         s.emitter = Emitter(emitter);
         m_options.time = 0.0f;
         m_dirty = true;
     }
-    m_dirty |= ImGui::SliderInt("Cantidad", &s.rayCount, 1, 201, "%d", ImGuiSliderFlags_AlwaysClamp);
+    m_dirty |= ImGui::SliderInt("Count", &s.rayCount, 1, 201, "%d", ImGuiSliderFlags_AlwaysClamp);
     if (s.emitter == Emitter::ParallelBeam) {
         float height = float(s.halfHeight);
-        if (ImGui::SliderFloat("Semialtura", &height, 0.5f, 15.0f, "%.2f")) {
+        if (ImGui::SliderFloat("Half height", &height, 0.5f, 15.0f, "%.2f")) {
             s.halfHeight = height;
             m_dirty = true;
         }
     }
 
-    ImGui::SeparatorText("Integración");
+    ImGui::SeparatorText("Integration");
     int integrator = int(s.trace.integrator);
-    if (ImGui::Combo("Método", &integrator, "Euler explícito\0Euler semi-implícito\0RK4\0")) {
+    if (ImGui::Combo("Method", &integrator, "Explicit Euler\0Semi-implicit Euler\0RK4\0")) {
         s.trace.integrator = Integrator(integrator);
         m_dirty = true;
     }
     float step = float(s.trace.dt);
-    if (ImGui::SliderFloat("Paso dt", &step, 0.005f, 0.2f, "%.3f",
+    if (ImGui::SliderFloat("Step dt", &step, 0.005f, 0.2f, "%.3f",
                            ImGuiSliderFlags_Logarithmic | ImGuiSliderFlags_AlwaysClamp)) {
         s.trace.dt = step;
         m_dirty = true;
     }
 
-    ImGui::SeparatorText("Animación");
-    ImGui::SliderFloat("Velocidad", &m_speed, 0.5f, 30.0f, "%.1f");
-    ImGui::SliderFloat("Brillo", &m_options.glow, 0.0f, 2.0f, "%.2f");
-    if (ImGui::Button(m_paused ? "Seguir" : "Pausar")) m_paused = !m_paused;
+    ImGui::SeparatorText("Animation");
+    ImGui::SliderFloat("Speed", &m_speed, 0.5f, 30.0f, "%.1f");
+    ImGui::SliderFloat("Glow", &m_options.glow, 0.0f, 2.0f, "%.2f");
+    if (ImGui::Button(m_paused ? "Resume" : "Pause")) m_paused = !m_paused;
     ImGui::SameLine();
-    if (ImGui::Button("Reiniciar")) m_options.time = 0.0f;
+    if (ImGui::Button("Restart")) m_options.time = 0.0f;
     ImGui::SameLine();
-    ImGui::Checkbox("Guías", &m_options.guides);
+    ImGui::Checkbox("Guides", &m_options.guides);
 
-    ImGui::SeparatorText("Resultados");
-    ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.35f, 1.0f), "Caen %d", stats.captured);
+    ImGui::SeparatorText("Results");
+    ImGui::TextColored(ImVec4(1.0f, 0.55f, 0.35f, 1.0f), "Captured %d", stats.captured);
     ImGui::SameLine();
-    ImGui::TextColored(ImVec4(0.45f, 0.75f, 1.0f, 1.0f), "Escapan %d", stats.escaped);
+    ImGui::TextColored(ImVec4(0.45f, 0.75f, 1.0f, 1.0f), "Escaped %d", stats.escaped);
     if (stats.orbiting > 0) {
         ImGui::SameLine();
-        ImGui::Text("Sin terminar %d", stats.orbiting);
+        ImGui::Text("Unfinished %d", stats.orbiting);
     }
-    ImGui::Text("Error de energía máx. %.1e", stats.maxEnergyError);
-    ImGui::Text("Cálculo %.1f ms   %.0f FPS", stats.traceMs, ImGui::GetIO().Framerate);
-    if (ImGui::Button("Valores de comprobación")) {
+    ImGui::Text("Max energy error %.1e", stats.maxEnergyError);
+    ImGui::Text("Tracing %.1f ms   %.0f FPS", stats.traceMs, ImGui::GetIO().Framerate);
+    if (ImGui::Button("Reference values")) {
         s = {};
         m_options.time = 0.0f;
         m_preset = -1;
@@ -439,10 +439,10 @@ void Engine::drawFlatPanel()
     }
 
     ImGui::Separator();
-    ImGui::TextDisabled("Rueda: zoom   Arrastrar: mover");
-    ImGui::TextDisabled("Arrastra el agujero para moverlo");
-    if (s.emitter == Emitter::PointSource) ImGui::TextDisabled("Arrastra la fuente para moverla");
-    ImGui::TextDisabled("1-5: modelo   R: reiniciar   H: panel");
+    ImGui::TextDisabled("Wheel: zoom   Drag: pan");
+    ImGui::TextDisabled("Drag the black hole to move it");
+    if (s.emitter == Emitter::PointSource) ImGui::TextDisabled("Drag the source to move it");
+    ImGui::TextDisabled("1-5: model   R: restart   H: panel");
 }
 
 void Engine::drawRayTooltip()
@@ -451,16 +451,16 @@ void Engine::drawRayTooltip()
     const double rs = m_scene.settings.hole.radius();
 
     ImGui::BeginTooltip();
-    ImGui::Text("Rayo %d", m_options.hovered + 1);
+    ImGui::Text("Ray %d", m_options.hovered + 1);
     ImGui::Text("b = %.4f (%.3f rs)", ray.impactParameter(), ray.impactParameter() / rs);
-    ImGui::Text("r mínimo = %.3f rs", ray.minRadius() / rs);
+    ImGui::Text("Min r = %.3f rs", ray.minRadius() / rs);
     if (ray.state() == Ray::State::Captured) {
-        ImGui::TextUnformatted("Cae en el agujero");
+        ImGui::TextUnformatted("Falls into the black hole");
     } else {
-        ImGui::Text("Desviación = %.1f° (%.2f vueltas)", degrees(ray.deflection()),
+        ImGui::Text("Deflection = %.1f° (%.2f turns)", degrees(ray.deflection()),
                     ray.deflection() / (2.0 * std::numbers::pi));
         if (ray.impactParameter() > 0.0)
-            ImGui::TextDisabled("Aprox. 2rs/b = %.1f°", degrees(2.0 * rs / ray.impactParameter()));
+            ImGui::TextDisabled("Approx. 2rs/b = %.1f°", degrees(2.0 * rs / ray.impactParameter()));
     }
     ImGui::EndTooltip();
 }

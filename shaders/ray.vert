@@ -1,6 +1,6 @@
 #version 460 core
-// Cada rayo es una tira de triángulos con grosor en píxeles. Sin atributos:
-// los puntos se leen de un SSBO y cada uno genera dos vértices.
+// Each ray is a triangle strip with its width in pixels. No attributes:
+// points are read from an SSBO and each one generates two vertices.
 
 struct Point {
     vec2 position;
@@ -13,7 +13,7 @@ layout(std430, binding = 1) readonly buffer Colors { vec4 colors[]; };
 uniform vec2 uCenter;
 uniform float uHalfHeight;
 uniform vec2 uViewport;
-uniform float uExtent; // semiancho de la tira en píxeles
+uniform float uExtent; // half width of the strip in pixels
 uniform int uHovered;
 
 out vec3 vColor;

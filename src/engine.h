@@ -6,7 +6,7 @@
 #include <memory>
 #include <string>
 
-// Ventana, contexto OpenGL, interfaz y bucle principal.
+// Window, OpenGL context, user interface and main loop.
 class Engine {
 public:
     enum class View { Flat, Space };
@@ -36,25 +36,25 @@ private:
     float worldPerPixel() const;
 
     GLFWwindow* m_window = nullptr;
-    int m_width = 0;  // tamaño del framebuffer en píxeles
+    int m_width = 0;  // framebuffer size in pixels
     int m_height = 0;
     bool m_glfwReady = false;
     bool m_uiReady = false;
 
     View m_view = View::Space;
-    int m_preset = 0; // -1 = personalizado
+    int m_preset = 0; // -1 = custom
 
-    // Vista 2D
+    // 2D view
     std::unique_ptr<Renderer> m_renderer;
     Scene m_scene;
     RenderOptions m_options;
 
-    float m_speed = 8.0f; // unidades de longitud por segundo
-    bool m_dirty = true;  // hay que recalcular los rayos
+    float m_speed = 8.0f; // length units per second
+    bool m_dirty = true;  // rays need to be traced again
     bool m_draggingSource = false;
     bool m_draggingHole = false;
 
-    // Vista 3D
+    // 3D view
     std::unique_ptr<Renderer3D> m_renderer3D;
     View3DOptions m_space;
     PostOptions m_post;

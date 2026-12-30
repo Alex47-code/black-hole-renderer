@@ -4,11 +4,11 @@
 #include <glm/glm.hpp>
 #include <initializer_list>
 
-// Utilidades de shaders compartidas por las vistas 2D y 3D.
+// Shader helpers shared by the 2D and 3D views.
 namespace gl {
 
-// Compila y enlaza; el tipo sale de la extensión (.vert, .frag, .comp).
-// Lanza std::runtime_error con el log si algo falla.
+// Compiles and links; the type comes from the extension (.vert, .frag, .comp).
+// Throws std::runtime_error with the log if anything fails.
 GLuint loadProgram(std::initializer_list<std::filesystem::path> files);
 
 void set(GLuint program, const char* name, float value);

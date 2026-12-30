@@ -13,13 +13,13 @@ GLenum shaderType(const std::filesystem::path& path)
     if (extension == ".vert") return GL_VERTEX_SHADER;
     if (extension == ".frag") return GL_FRAGMENT_SHADER;
     if (extension == ".comp") return GL_COMPUTE_SHADER;
-    throw std::runtime_error("Tipo de shader desconocido: " + path.string());
+    throw std::runtime_error("Unknown shader type: " + path.string());
 }
 
 GLuint compile(const std::filesystem::path& path)
 {
     std::ifstream file(path, std::ios::binary);
-    if (!file) throw std::runtime_error("No se pudo abrir " + path.string());
+    if (!file) throw std::runtime_error("Could not open " + path.string());
     const std::string source((std::istreambuf_iterator<char>(file)), {});
     const char* text = source.c_str();
 
@@ -45,7 +45,7 @@ GLuint gl::loadProgram(std::initializer_list<std::filesystem::path> files)
     for (const auto& file : files) {
         const GLuint shader = compile(file);
         glAttachShader(program, shader);
-        glDeleteShader(shader); // se libera de verdad cuando lo suelte el programa
+        glDeleteShader(shader); // actually freed once the program lets go of it
     }
     glLinkProgram(program);
     GLint ok = 0;
@@ -53,7 +53,7 @@ GLuint gl::loadProgram(std::initializer_list<std::filesystem::path> files)
     if (!ok) {
         char log[2048];
         glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-        throw std::runtime_error(std::string("Error al enlazar shaders:\n") + log);
+        throw std::runtime_error(std::string("Error linking shaders:\n") + log);
     }
     return program;
 }

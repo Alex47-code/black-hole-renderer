@@ -6,14 +6,14 @@
 
 namespace {
 
-struct GpuPoint { // igual que Point en ray.vert (std430)
+struct GpuPoint { // same as Point in ray.vert (std430)
     glm::vec2 position;
     float lambda;
     int ray;
 };
 static_assert(sizeof(GpuPoint) == 16);
 
-// Naranja si cae; si no, de azul a dorado según lo que se desvía (tope en media vuelta).
+// Orange if captured; otherwise blue to gold by deflection (capped at half a turn).
 glm::vec3 rayColor(const Ray& ray)
 {
     if (ray.state() == Ray::State::Captured) return {1.0f, 0.20f, 0.05f};
@@ -51,7 +51,7 @@ void Renderer::resize(int width, int height)
     m_width = width;
     m_height = height;
 
-    // El almacenamiento es inmutable: para cambiar de tamaño hay que crear otra textura.
+    // Storage is immutable: changing the size means creating another texture.
     glDeleteTextures(1, &m_hdrTexture);
     glCreateTextures(GL_TEXTURE_2D, 1, &m_hdrTexture);
     glTextureStorage2D(m_hdrTexture, 1, GL_RGBA16F, width, height);
@@ -59,7 +59,7 @@ void Renderer::resize(int width, int height)
     glTextureParameteri(m_hdrTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
     glNamedFramebufferTexture(m_framebuffer, GL_COLOR_ATTACHMENT0, m_hdrTexture, 0);
     if (glCheckNamedFramebufferStatus(m_framebuffer, GL_FRAMEBUFFER) != GL_FRAMEBUFFER_COMPLETE)
-        throw std::runtime_error("Framebuffer HDR incompleto");
+        throw std::runtime_error("Incomplete HDR framebuffer");
 }
 
 void Renderer::upload(const std::vector<Ray>& rays)
@@ -70,7 +70,7 @@ void Renderer::upload(const std::vector<Ray>& rays)
     m_count.clear();
 
     for (const Ray& ray : rays) {
-        m_first.push_back(GLint(points.size() * 2)); // dos vértices por punto
+        m_first.push_back(GLint(points.size() * 2)); // two vertices per point
         m_count.push_back(GLsizei(ray.points().size() * 2));
         for (const RayPoint& p : ray.points())
             points.push_back({p.position, p.lambda, int(colors.size())});
@@ -96,7 +96,7 @@ void Renderer::draw(const Scene& scene, const RenderOptions& options)
         gl::set(program, "uPixelScale", options.pixelScale);
     }
 
-    // 1. Rayos con mezcla aditiva sobre la textura HDR
+    // 1. Rays with additive blending into the HDR texture
     const float black[4] = {0.0f, 0.0f, 0.0f, 1.0f};
     glClearNamedFramebufferfv(m_framebuffer, GL_COLOR, 0, black);
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
@@ -113,7 +113,7 @@ void Renderer::draw(const Scene& scene, const RenderOptions& options)
     glMultiDrawArrays(GL_TRIANGLE_STRIP, m_first.data(), m_count.data(), GLsizei(m_first.size()));
     glDisable(GL_BLEND);
 
-    // 2. Composición en pantalla
+    // 2. Compositing to the screen
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     const bool pointSource = s.emitter == Emitter::PointSource;
     gl::set(m_compositeProgram, "uHole", glm::vec2(s.hole.position));

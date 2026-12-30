@@ -5,7 +5,7 @@ namespace {
 
 double cross(glm::dvec2 a, glm::dvec2 b) { return a.x * b.y - a.y * b.x; }
 
-// acc = -1.5 * rs * h2 * pos / r^5, con pos relativa al agujero
+// acc = -1.5 * rs * h2 * pos / r^5, with pos relative to the hole
 glm::dvec2 acceleration(glm::dvec2 rel, double rs, double h2)
 {
     const double r2 = glm::dot(rel, rel);
@@ -24,7 +24,7 @@ Ray::Ray(glm::dvec2 position, glm::dvec2 velocity, const BlackHole& hole)
     m_minRadius = glm::length(rel);
 }
 
-// La aceleración deriva del potencial -rs*h2 / (2 r^3), así que esto se conserva.
+// The acceleration derives from the potential -rs*h2 / (2 r^3), so this is conserved.
 double Ray::energy(const BlackHole& hole) const
 {
     const double r = glm::length(m_position - hole.position);
@@ -44,7 +44,7 @@ void Ray::step(const BlackHole& hole, double dt, Integrator integrator)
         m_velocity += acc(p) * dt;
         break;
     case Integrator::SemiImplicitEuler:
-        // Igual que Euler, pero la posición usa ya la velocidad nueva.
+        // Same as Euler, but the position already uses the new velocity.
         m_velocity += acc(p) * dt;
         m_position += m_velocity * dt;
         break;

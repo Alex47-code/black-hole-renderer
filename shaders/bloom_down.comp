@@ -1,5 +1,5 @@
 #version 460 core
-// Reduce la imagen a la mitad con un filtro de 13 muestras
+// Halves the image with a 13-tap filter
 layout(local_size_x = 8, local_size_y = 8) in;
 layout(rgba16f, binding = 0) uniform writeonly image2D uTarget;
 layout(binding = 0) uniform sampler2D uSource;
@@ -9,7 +9,7 @@ uniform bool uFirst;
 vec3 tap(vec2 uv)
 {
     vec3 c = textureLod(uSource, uv, uLod).rgb;
-    // En el primer nivel frena los píxeles sueltos muy brillantes, que parpadearían
+    // On the first level, tame isolated very bright pixels, which would flicker
     return uFirst ? c / (1.0 + 0.15 * max(c.r, max(c.g, c.b))) : c;
 }
 

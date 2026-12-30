@@ -4,8 +4,8 @@ in float vLambda;
 in float vSide;
 flat in float vFocus;
 
-uniform float uTime;        // cuánto ha avanzado el frente de luz
-uniform float uPulsePeriod; // separación entre pulsos
+uniform float uTime;        // how far the light front has travelled
+uniform float uPulsePeriod; // distance between pulses
 uniform float uPixelScale;
 uniform float uGlow;
 
@@ -16,7 +16,7 @@ void main()
     float behind = uTime - vLambda;
     if (behind < 0.0) discard;
 
-    // Pulso con frente suave y cola exponencial que recorre el rayo una y otra vez
+    // Pulse with a soft front and exponential tail that runs along the ray again and again
     float phase = mod(behind, uPulsePeriod);
     float pulse = smoothstep(0.0, 0.6, phase) * exp(-0.8 * phase);
 

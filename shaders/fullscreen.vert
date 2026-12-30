@@ -1,5 +1,5 @@
 #version 460 core
-// Un solo triángulo que cubre toda la pantalla
+// A single triangle covering the whole screen
 out vec2 vUv;
 
 void main()

@@ -1,5 +1,5 @@
 #version 460 core
-// Fondo + rayos (HDR) + agujero negro, y tonemapping al final
+// Background + rays (HDR) + black hole, with tonemapping at the end
 in vec2 vUv;
 
 layout(binding = 0) uniform sampler2D uRays;
@@ -9,15 +9,15 @@ uniform vec2 uViewport;
 uniform float uPixelScale;
 uniform vec2 uHole;
 uniform float uRs;
-uniform float uCriticalHeight; // 0 = no dibujar
-uniform vec3 uSource;          // xy y z = 1 si es visible
+uniform float uCriticalHeight; // 0 = do not draw
+uniform vec3 uSource;          // xy, and z = 1 if visible
 uniform bool uGuides;
 
 out vec4 fragColor;
 
 const float TAU = 6.28318530718;
 
-// 1 en el centro de la línea y 0 fuera; d en píxeles
+// 1 at the centre of the line and 0 outside; d in pixels
 float line(float d, float width) { return 1.0 - smoothstep(width - 0.5, width + 0.5, abs(d)); }
 
 float grid(vec2 p, float cell, float px)
@@ -49,7 +49,7 @@ void main()
 
     color += texture(uRays, vUv).rgb;
 
-    // Halo decorativo: no es emisión física, solo separa el disco del fondo
+    // Decorative halo: not physical emission, it just separates the hole from the background
     color += vec3(1.0, 0.45, 0.15) * 0.10 * exp(-max(r - uRs, 0.0) / (0.30 * uRs));
 
     if (uGuides) {
@@ -57,7 +57,7 @@ void main()
         color += vec3(1.0, 0.8, 0.45) * 0.35 * dash * line((r - 1.5 * uRs) / px, 0.7);
     }
 
-    // Horizonte: tapa todo lo que haya debajo
+    // Horizon: covers everything underneath
     color *= smoothstep(-0.7, 0.7, (r - uRs) / px);
     color += vec3(1.0, 0.55, 0.22) * 0.9 * line((r - uRs) / px, 1.0);
 

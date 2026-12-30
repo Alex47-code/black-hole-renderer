@@ -13,7 +13,7 @@ Renderer3D::Renderer3D(const std::filesystem::path& dir)
     m_postProgram = gl::loadProgram({dir / "fullscreen.vert", dir / "post.frag"});
     glCreateVertexArrays(1, &m_vao);
 
-    // Valores aleatorios en una textura 3D: al interpolar, la GPU da ruido casi gratis.
+    // Random values in a 3D texture: GPU interpolation turns them into almost free noise.
     constexpr int size = 64;
     std::mt19937 random(1234);
     std::uniform_int_distribution<int> value(0, 255);
@@ -51,14 +51,14 @@ void Renderer3D::resize(int width, int height)
         glTextureParameteri(texture, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
     };
     create(m_hdr, 1, width, height);
-    // El mínimo garantiza que existan todos los niveles aunque la ventana sea diminuta
+    // The minimum guarantees that every level exists even for a tiny window
     create(m_bloom, BloomLevels, std::max(width / 2, 1 << (BloomLevels - 1)),
            std::max(height / 2, 1 << (BloomLevels - 1)));
 }
 
 void Renderer3D::trace(const View3DOptions& options, float time, bool smoothMotion)
 {
-    // Un cambio del usuario descarta lo acumulado; el giro automático solo lo atenúa.
+    // A user change discards the accumulated image; auto orbit only fades it.
     View3DOptions comparable = options;
     if (smoothMotion) comparable.camera.yaw = m_last.camera.yaw;
     if (!(comparable == m_last)) m_samples = 0;
@@ -68,9 +68,9 @@ void Renderer3D::trace(const View3DOptions& options, float time, bool smoothMoti
     m_lastTime = time;
     const float minimum = smoothMotion ? 0.35f : (still ? 0.0f : 0.12f);
     const float blend = std::max(1.0f / float(m_samples + 1), minimum);
-    if (still && m_samples > 1024) return; // ya ha convergido
+    if (still && m_samples > 1024) return; // already converged
 
-    // Secuencia R2: reparte las muestras dentro del píxel. La primera cae en el centro.
+    // R2 sequence: spreads samples across the pixel. The first one hits the centre.
     const glm::vec2 jitter = glm::fract(glm::vec2(0.5f) + float(m_samples % 256) * glm::vec2(0.7548777f, 0.5698403f));
 
     const OrbitCamera& camera = options.camera;
@@ -80,7 +80,7 @@ void Renderer3D::trace(const View3DOptions& options, float time, bool smoothMoti
     const glm::vec3 right = glm::normalize(glm::cross(forward, glm::vec3(0.0f, 1.0f, 0.0f)));
     const DiscSettings& disc = options.disc;
 
-    // Schwarzschild no tiene escala propia: el shader trabaja en unidades de rs.
+    // Schwarzschild has no scale of its own: the shader works in units of rs.
     const GLuint p = m_traceProgram;
     gl::set(p, "uCamera", toCamera * (camera.distance / options.rs));
     gl::set(p, "uRight", right);
@@ -119,7 +119,7 @@ void Renderer3D::bloom()
         glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
     };
 
-    // Baja reduciendo la imagen y vuelve a subir sumando cada nivel desenfocado
+    // Go down shrinking the image, then back up adding each blurred level
     glUseProgram(m_downProgram);
     for (int level = 0; level < BloomLevels; ++level) {
         glBindTextureUnit(0, level == 0 ? m_hdr : m_bloom);
