@@ -17,7 +17,11 @@ Es un proyecto personal para aprender y para mi portfolio.
 
 ## Arquitectura
 - `Engine`: ventana, OpenGL, interfaz y bucle principal (`run` llama a `update` y `render`).
-- `Renderer`: shaders, buffers y dibujo. Rayos en textura HDR y composición final.
+- `Renderer`: vista 2D. Rayos en textura HDR y composición final.
+- `Renderer3D` (`view3d`): vista 3D. Un rayo por píxel en `blackhole.comp`, acumulación
+  temporal, bloom y tonemapping. El shader trabaja en unidades de rs.
+- `presets.h`: agujeros negros elegibles, compartidos por las dos vistas.
+- `gl_util`: carga de shaders y uniforms.
 - `Scene`: ajustes, emisores de rayos y estadísticas. Sin OpenGL.
 - `BlackHole`: posición, masa y radio calculado. Sin OpenGL.
 - `Ray`: posición, velocidad, puntos recorridos y estado. Sin OpenGL.
@@ -40,15 +44,17 @@ Es un proyecto personal para aprender y para mi portfolio.
 - Desviación de rayos lejanos: aproximadamente 2 rs / b radianes, solo si
   b es mucho mayor que rs. Con RK4 saliendo de x = -1000:
   b = 8 da 0,310 (fórmula: 0,250) y b = 50 da 0,0412 (fórmula: 0,0400).
+- Sombra en 3D para una cámara quieta en r0: sen(ángulo) = 2,598 rs * sqrt(1 - rs/r0) / r0.
+  Medida a 3, 6, 14 y 30 rs: menos de 1 píxel de error a 1080p.
 
 ## Plan
 1. [x] Engine con ventana vacía
 2. [x] BlackHole y dibujar el círculo
 3. [x] Un rayo en línea recta
 4. [x] Gravedad con Euler, luego RK4, y 51 rayos
-5. [ ] Paso a 3D con compute shader: cámara, sombra y estrellas
-6. [ ] Disco de acreción con Doppler
-7. [ ] Bloom, benchmarks, README y GIF
+5. [x] Paso a 3D con compute shader: cámara, sombra y estrellas
+6. [x] Disco de acreción con Doppler
+7. [ ] Bloom (hecho), benchmarks, README y GIF
 
 ## Pendiente
 - Quitar la ruta absoluta de vcpkg del `CMakeLists.txt` antes de publicar.

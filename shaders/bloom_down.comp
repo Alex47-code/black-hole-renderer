@@ -1,0 +1,31 @@
+#version 460 core
+// Reduce la imagen a la mitad con un filtro de 13 muestras
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(rgba16f, binding = 0) uniform writeonly image2D uTarget;
+layout(binding = 0) uniform sampler2D uSource;
+uniform float uLod;
+uniform bool uFirst;
+
+vec3 tap(vec2 uv)
+{
+    vec3 c = textureLod(uSource, uv, uLod).rgb;
+    // En el primer nivel frena los píxeles sueltos muy brillantes, que parpadearían
+    return uFirst ? c / (1.0 + 0.15 * max(c.r, max(c.g, c.b))) : c;
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(uTarget);
+    if (any(greaterThanEqual(pixel, size))) return;
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(size);
+    vec2 t = 1.0 / vec2(textureSize(uSource, int(uLod)));
+
+    vec3 c = tap(uv) * 0.125;
+    for (int y = -1; y <= 1; y += 2)
+        for (int x = -1; x <= 1; x += 2)
+            c += tap(uv + vec2(x, y) * t) * 0.125 + tap(uv + 2.0 * vec2(x, y) * t) * 0.03125;
+    c += (tap(uv + vec2(2, 0) * t) + tap(uv - vec2(2, 0) * t)
+        + tap(uv + vec2(0, 2) * t) + tap(uv - vec2(0, 2) * t)) * 0.0625;
+    imageStore(uTarget, pixel, vec4(c, 1.0));
+}

@@ -29,7 +29,10 @@ target_link_libraries(physics PUBLIC glm::glm)
 add_executable(blackhole
     src/main.cpp
     src/engine.h src/engine.cpp
-    src/renderer.h src/renderer.cpp)
+    src/gl_util.h src/gl_util.cpp
+    src/presets.h
+    src/renderer.h src/renderer.cpp
+    src/view3d.h src/view3d.cpp)
 target_link_libraries(blackhole PRIVATE physics glfw glad::glad imgui::imgui)
 
 # Copia los shaders junto al ejecutable en cada compilación

@@ -1,7 +1,6 @@
 #include "renderer.h"
-#include <fstream>
-#include <glm/gtc/type_ptr.hpp>
-#include <iterator>
+#include "gl_util.h"
+#include <algorithm>
 #include <numbers>
 #include <stdexcept>
 
@@ -13,52 +12,6 @@ struct GpuPoint { // igual que Point en ray.vert (std430)
     int ray;
 };
 static_assert(sizeof(GpuPoint) == 16);
-
-GLuint compile(GLenum type, const std::filesystem::path& path)
-{
-    std::ifstream file(path, std::ios::binary);
-    if (!file) throw std::runtime_error("No se pudo abrir " + path.string());
-    const std::string source((std::istreambuf_iterator<char>(file)), {});
-    const char* text = source.c_str();
-
-    const GLuint shader = glCreateShader(type);
-    glShaderSource(shader, 1, &text, nullptr);
-    glCompileShader(shader);
-    GLint ok = 0;
-    glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-    if (!ok) {
-        char log[2048];
-        glGetShaderInfoLog(shader, sizeof(log), nullptr, log);
-        glDeleteShader(shader);
-        throw std::runtime_error(path.string() + ":\n" + log);
-    }
-    return shader;
-}
-
-GLuint link(const std::filesystem::path& vertex, const std::filesystem::path& fragment)
-{
-    const GLuint vs = compile(GL_VERTEX_SHADER, vertex);
-    const GLuint fs = compile(GL_FRAGMENT_SHADER, fragment);
-    const GLuint program = glCreateProgram();
-    glAttachShader(program, vs);
-    glAttachShader(program, fs);
-    glLinkProgram(program);
-    glDeleteShader(vs);
-    glDeleteShader(fs);
-    GLint ok = 0;
-    glGetProgramiv(program, GL_LINK_STATUS, &ok);
-    if (!ok) {
-        char log[2048];
-        glGetProgramInfoLog(program, sizeof(log), nullptr, log);
-        throw std::runtime_error(std::string("Error al enlazar shaders:\n") + log);
-    }
-    return program;
-}
-
-void set(GLuint p, const char* name, float v) { glProgramUniform1f(p, glGetUniformLocation(p, name), v); }
-void set(GLuint p, const char* name, int v) { glProgramUniform1i(p, glGetUniformLocation(p, name), v); }
-void set(GLuint p, const char* name, glm::vec2 v) { glProgramUniform2fv(p, glGetUniformLocation(p, name), 1, glm::value_ptr(v)); }
-void set(GLuint p, const char* name, glm::vec3 v) { glProgramUniform3fv(p, glGetUniformLocation(p, name), 1, glm::value_ptr(v)); }
 
 // Naranja si cae; si no, de azul a dorado según lo que se desvía (tope en media vuelta).
 glm::vec3 rayColor(const Ray& ray)
@@ -73,8 +26,8 @@ glm::vec3 rayColor(const Ray& ray)
 
 Renderer::Renderer(const std::filesystem::path& shaderDir)
 {
-    m_rayProgram = link(shaderDir / "ray.vert", shaderDir / "ray.frag");
-    m_compositeProgram = link(shaderDir / "fullscreen.vert", shaderDir / "composite.frag");
+    m_rayProgram = gl::loadProgram({shaderDir / "ray.vert", shaderDir / "ray.frag"});
+    m_compositeProgram = gl::loadProgram({shaderDir / "fullscreen.vert", shaderDir / "composite.frag"});
     glCreateVertexArrays(1, &m_vao);
     glCreateBuffers(1, &m_pointBuffer);
     glCreateBuffers(1, &m_colorBuffer);
@@ -137,10 +90,10 @@ void Renderer::draw(const Scene& scene, const RenderOptions& options)
     glBindVertexArray(m_vao);
 
     for (GLuint program : {m_rayProgram, m_compositeProgram}) {
-        set(program, "uCenter", options.camera.center);
-        set(program, "uHalfHeight", options.camera.halfHeight);
-        set(program, "uViewport", viewport);
-        set(program, "uPixelScale", options.pixelScale);
+        gl::set(program, "uCenter", options.camera.center);
+        gl::set(program, "uHalfHeight", options.camera.halfHeight);
+        gl::set(program, "uViewport", viewport);
+        gl::set(program, "uPixelScale", options.pixelScale);
     }
 
     // 1. Rayos con mezcla aditiva sobre la textura HDR
@@ -149,11 +102,11 @@ void Renderer::draw(const Scene& scene, const RenderOptions& options)
     glBindFramebuffer(GL_FRAMEBUFFER, m_framebuffer);
     glEnable(GL_BLEND);
     glBlendFunc(GL_ONE, GL_ONE);
-    set(m_rayProgram, "uExtent", 13.0f * options.pixelScale);
-    set(m_rayProgram, "uHovered", options.hovered);
-    set(m_rayProgram, "uTime", options.time);
-    set(m_rayProgram, "uPulsePeriod", options.pulsePeriod);
-    set(m_rayProgram, "uGlow", options.glow);
+    gl::set(m_rayProgram, "uExtent", 13.0f * options.pixelScale);
+    gl::set(m_rayProgram, "uHovered", options.hovered);
+    gl::set(m_rayProgram, "uTime", options.time);
+    gl::set(m_rayProgram, "uPulsePeriod", options.pulsePeriod);
+    gl::set(m_rayProgram, "uGlow", options.glow);
     glUseProgram(m_rayProgram);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 0, m_pointBuffer);
     glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, m_colorBuffer);
@@ -163,11 +116,11 @@ void Renderer::draw(const Scene& scene, const RenderOptions& options)
     // 2. Composición en pantalla
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     const bool pointSource = s.emitter == Emitter::PointSource;
-    set(m_compositeProgram, "uHole", glm::vec2(s.hole.position));
-    set(m_compositeProgram, "uRs", float(s.hole.radius()));
-    set(m_compositeProgram, "uCriticalHeight", pointSource ? 0.0f : float(criticalHeight(s.hole, s.startX)));
-    set(m_compositeProgram, "uSource", glm::vec3(glm::vec2(s.source), pointSource ? 1.0f : 0.0f));
-    set(m_compositeProgram, "uGuides", int(options.guides));
+    gl::set(m_compositeProgram, "uHole", glm::vec2(s.hole.position));
+    gl::set(m_compositeProgram, "uRs", float(s.hole.radius()));
+    gl::set(m_compositeProgram, "uCriticalHeight", pointSource ? 0.0f : float(criticalHeight(s.hole, s.startX)));
+    gl::set(m_compositeProgram, "uSource", glm::vec3(glm::vec2(s.source), pointSource ? 1.0f : 0.0f));
+    gl::set(m_compositeProgram, "uGuides", int(options.guides));
     glUseProgram(m_compositeProgram);
     glBindTextureUnit(0, m_hdrTexture);
     glDrawArrays(GL_TRIANGLES, 0, 3);

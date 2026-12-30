@@ -1,0 +1,229 @@
+#version 460 core
+// Un rayo de luz por píxel, seguido hacia atrás desde la cámara.
+// Todo en unidades de rs = 1. El disco está en el plano y = 0 y gira hacia +y.
+layout(local_size_x = 8, local_size_y = 8) in;
+layout(rgba16f, binding = 0) uniform image2D uImage;
+layout(binding = 0) uniform sampler3D uNoise;
+
+uniform vec3 uCamera, uRight, uUp, uForward;
+uniform float uTanFov;
+uniform float uTime;
+uniform vec2 uJitter;
+uniform int uFrame;
+uniform float uBlend;
+
+uniform bool uDisc;
+uniform float uInner, uOuter, uThickness, uDensity, uTemperature, uDoppler;
+uniform float uStars;
+
+const int MAX_STEPS = 900;
+
+// ---------- Utilidades ----------
+
+uvec3 pcg3(uvec3 v)
+{
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return v;
+}
+vec3 hash3(ivec3 p) { return vec3(pcg3(uvec3(p))) / 4294967295.0; }
+
+// La textura interpola en línea recta; suavizar la coordenada quita las aristas
+float noise(vec3 p)
+{
+    vec3 i = floor(p), f = p - i;
+    f = f * f * (3.0 - 2.0 * f);
+    return textureLod(uNoise, (i + f + 0.5) / 64.0, 0.0).r;
+}
+
+float fbm(vec3 p)
+{
+    float sum = 0.0, amplitude = 0.5;
+    for (int i = 0; i < 4; ++i) {
+        sum += amplitude * noise(p);
+        p = p * 2.03 + 17.3;
+        amplitude *= 0.5;
+    }
+    return sum / 0.9375;
+}
+
+// Color de un cuerpo negro en RGB lineal, sin brillo (ajuste de Tanner Helland)
+vec3 blackbody(float kelvin)
+{
+    float t = clamp(kelvin, 1000.0, 40000.0) / 100.0;
+    vec3 c;
+    c.r = t <= 66.0 ? 1.0 : 1.2929 * pow(t - 60.0, -0.1332);
+    c.g = t <= 66.0 ? 0.3901 * log(t) - 0.6318 : 1.1299 * pow(t - 60.0, -0.0755);
+    c.b = t >= 66.0 ? 1.0 : (t <= 19.0 ? 0.0 : 0.5432 * log(t - 10.0) - 1.1963);
+    return pow(clamp(c, 0.0, 1.0), vec3(2.2));
+}
+
+// ---------- Cielo ----------
+
+vec3 starLayer(vec3 d, float cells, float amount, int seed)
+{
+    // Proyecta la dirección en una cara de un cubo y la reparte en celdas
+    vec3 a = abs(d);
+    vec2 uv;
+    int face;
+    if (a.x >= a.y && a.x >= a.z) { uv = d.yz / a.x; face = d.x > 0.0 ? 0 : 1; }
+    else if (a.y >= a.z)          { uv = d.xz / a.y; face = d.y > 0.0 ? 2 : 3; }
+    else                          { uv = d.xy / a.z; face = d.z > 0.0 ? 4 : 5; }
+
+    vec2 g = (uv + 1.0) * cells;
+    ivec2 cell = ivec2(floor(g));
+    vec3 h = hash3(ivec3(cell, face + 7 * seed));
+    if (h.z > amount) return vec3(0.0);
+    vec3 k = hash3(ivec3(cell.yx, face + 7 * seed + 101));
+
+    float dist = length(g - vec2(cell) - mix(vec2(0.2), vec2(0.8), h.xy)) / cells;
+    float size = 0.0008;
+    float magnitude = 0.05 + 3.0 * pow(k.x, 9.0); // muchas débiles y pocas brillantes
+    return blackbody(mix(3000.0, 12000.0, k.y * k.y)) * magnitude * exp(-dist * dist / (size * size));
+}
+
+vec3 sky(vec3 d)
+{
+    vec3 color = starLayer(d, 24.0, 0.22, 1) * 2.0 + starLayer(d, 60.0, 0.20, 2) * 0.8 + starLayer(d, 120.0, 0.25, 3) * 0.35;
+
+    // Banda de una galaxia: gas claro cortado por polvo oscuro
+    vec3 axis = normalize(vec3(0.35, 0.85, -0.40));
+    float h = dot(d, axis);
+    float band = exp(-h * h * 14.0);
+    float gas = fbm(d * 5.0 + 3.0);
+    float dust = smoothstep(0.40, 0.68, fbm(d * 9.0 + 31.0)) * exp(-h * h * 50.0);
+    vec3 tint = mix(vec3(0.20, 0.28, 0.50), vec3(0.60, 0.42, 0.30), gas);
+    color += tint * band * gas * gas * 0.10 * (1.0 - 0.85 * dust);
+    return color * uStars;
+}
+
+// ---------- Disco de acreción ----------
+
+// Vetas de gas. La rotación diferencial las enrollaría sin fin, así que se mezclan
+// dos copias desfasadas que se reinician cuando su peso es cero.
+float gas(float rho, float phi, float y, float omega)
+{
+    const float period = 60.0;
+    float sum = 0.0;
+    for (int i = 0; i < 2; ++i) {
+        float cycle = uTime / period + 0.5 * float(i);
+        float phase = fract(cycle);
+        float angle = phi - omega * (phase - 0.5) * period;
+        vec3 p = vec3(cos(angle) * 2.2, sin(angle) * 2.2, rho * 2.6);
+        p += vec3(5.3, 9.1, 3.7) * float(i) + vec3(0.0, y * 1.5, 11.0 * floor(cycle));
+        sum += (1.0 - abs(2.0 * phase - 1.0)) * fbm(p);
+    }
+    return sum;
+}
+
+// Luz emitida (rgb) y opacidad por unidad de longitud (a) en un punto del disco.
+// lz: momento angular del fotón real sobre el eje de giro, con energía 1.
+vec4 discSample(vec3 p, float lz, float observerFactor)
+{
+    float rho = length(p.xz);
+    float height = uThickness * rho;
+    float vertical = exp(-p.y * p.y / (height * height));
+    float edges = smoothstep(uInner, uInner * 1.12, rho) * (1.0 - smoothstep(uOuter * 0.55, uOuter, rho));
+    float shape = vertical * edges;
+    if (shape < 0.002) return vec4(0.0);
+
+    // Órbita circular: Omega = sqrt(M / r^3), con M = rs / 2
+    float omega = sqrt(0.5 / (rho * rho * rho));
+    float streaks = gas(rho, atan(-p.z, p.x), p.y, omega);
+    float density = shape * uDensity * (0.10 + 2.6 * smoothstep(0.28, 0.78, streaks) * streaks) * 1.6 / height * 0.12;
+
+    // Perfil de disco fino: T ~ [(1 - sqrt(rin/r)) / r^3]^(1/4), con máximo 1
+    float x = uInner * 0.98 / rho;
+    float t = pow(max(1.0 - sqrt(x), 0.0), 0.25) * pow(x, 0.75) / 0.488;
+
+    // Corrimiento total (gravedad + Doppler): frecuencia vista / emitida
+    float g = observerFactor * sqrt(max(1.0 - 1.5 / rho, 0.0)) / (1.0 - omega * lz);
+    g = mix(1.0, g, uDoppler);
+
+    float kelvin = uTemperature * t * g;
+    float brightness = pow(t * g, 4.0); // Stefan-Boltzmann
+    // Las vetas también cambian el brillo del gas: si no, desaparecen donde el disco es opaco
+    float glow = 3.4 * (0.12 + 2.4 * smoothstep(0.25, 0.80, streaks) * streaks);
+    return vec4(blackbody(kelvin) * brightness * glow * density, density * 1.1);
+}
+
+// ---------- Rayo ----------
+
+vec3 acceleration(vec3 p, float h2)
+{
+    float r2 = dot(p, p);
+    return p * (-1.5 * h2 / (r2 * r2 * sqrt(r2)));
+}
+
+vec4 trace(vec3 direction, float offset)
+{
+    // Lo que ve un observador quieto no son direcciones en coordenadas de Schwarzschild:
+    // la parte radial se encoge por sqrt(1 - rs/r). Se normaliza a energía 1.
+    float r0 = length(uCamera);
+    vec3 radial = uCamera / r0;
+    float f0 = sqrt(1.0 - 1.0 / r0);
+    float along = dot(direction, radial);
+    vec3 v = (direction - radial * along) / f0 + radial * along;
+    vec3 p = uCamera;
+
+    vec3 h = cross(p, v);
+    float h2 = dot(h, h);
+    float lz = -h.y; // el fotón real viaja al revés que nuestro rayo
+    float escape = max(r0 * 1.05, 60.0);
+
+    vec3 light = vec3(0.0);
+    float visible = 1.0;
+
+    for (int i = 0; i < MAX_STEPS; ++i) {
+        float r = length(p);
+        if (r < 1.0) return vec4(light, 1.0);
+        if (r > escape && dot(p, v) > 0.0) return vec4(light + visible * sky(normalize(v)), 0.0);
+
+        float dt = 0.06 * r;
+        float rho = length(p.xz);
+        bool nearDisc = uDisc && rho > uInner - 1.5 && rho < uOuter + 1.5;
+        if (nearDisc) // pasos cortos al acercarse para no saltarse el disco
+            dt = min(dt, max(0.5 * abs(p.y), 0.5 * uThickness * rho) / length(v));
+
+        // RK4, igual que en la versión 2D
+        vec3 k1p = v,                 k1v = acceleration(p, h2);
+        vec3 k2p = v + 0.5 * dt * k1v, k2v = acceleration(p + 0.5 * dt * k1p, h2);
+        vec3 k3p = v + 0.5 * dt * k2v, k3v = acceleration(p + 0.5 * dt * k2p, h2);
+        vec3 k4p = v + dt * k3v,       k4v = acceleration(p + dt * k3p, h2);
+        vec3 next = p + dt / 6.0 * (k1p + 2.0 * k2p + 2.0 * k3p + k4p);
+        v += dt / 6.0 * (k1v + 2.0 * k2v + 2.0 * k3v + k4v);
+
+        if (nearDisc) {
+            vec4 s = discSample(mix(p, next, offset), lz, 1.0 / f0);
+            if (s.a > 0.0) {
+                float through = exp(-s.a * length(next - p));
+                light += visible * s.rgb / s.a * (1.0 - through);
+                visible *= through;
+                if (visible < 0.005) return vec4(light, 0.0);
+            }
+        }
+        p = next;
+    }
+    return vec4(light, 1.0); // atrapado cerca de la esfera de fotones
+}
+
+void main()
+{
+    ivec2 pixel = ivec2(gl_GlobalInvocationID.xy);
+    ivec2 size = imageSize(uImage);
+    if (any(greaterThanEqual(pixel, size))) return;
+
+    vec2 screen = (2.0 * (vec2(pixel) + uJitter) - vec2(size)) / float(size.y) * uTanFov;
+    vec3 direction = normalize(uForward + screen.x * uRight + screen.y * uUp);
+
+    // Ruido en gradiente entrelazado: cambia las bandas del disco por grano fino
+    vec2 q = vec2(pixel) + 5.588238 * float(uFrame % 64);
+    float offset = fract(52.9829189 * fract(dot(q, vec2(0.06711056, 0.00583715))));
+
+    vec4 color = trace(direction, offset);
+    color.rgb = min(color.rgb, vec3(200.0));
+    if (uBlend < 1.0) color = mix(imageLoad(uImage, pixel), color, uBlend);
+    imageStore(uImage, pixel, color);
+}
